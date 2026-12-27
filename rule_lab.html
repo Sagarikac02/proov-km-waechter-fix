@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rule Lab · KM-Wächter</title>
+<style>
+  :root {
+    --bg: #f3f5fa; --card: #ffffff; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0;
+    --navy: #0b1b3a; --blue: #2563eb; --amber: #d97706; --amber-bg: #fff7e6;
+    --red: #dc2626; --red-bg: #fef2f2; --green: #16a34a; --grey: #94a3b8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  header { background: linear-gradient(135deg, #0b1b3a, #1e3a8a); color: #fff; padding: 28px 24px 56px; }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  header h1 { margin: 0 0 4px; font-size: 28px; letter-spacing: -0.02em; }
+  header p { margin: 0; color: #c7d2fe; max-width: 760px; }
+  .pill { display: inline-block; margin-top: 12px; padding: 4px 12px; border-radius: 999px;
+          background: rgba(255,255,255,.14); font-size: 13px; }
+  main { margin-top: -36px; padding: 0 24px 48px; }
+  section { margin-bottom: 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+          padding: 20px; box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 8px 24px rgba(15,23,42,.05); }
+  h2 { margin: 0 0 4px; font-size: 18px; }
+  .sub { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+  .controls { display: grid; grid-template-columns: 2fr 1fr 1fr 1.4fr; gap: 20px; align-items: start; }
+  label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+  .hint { font-weight: 400; color: var(--muted); font-size: 12px; margin-top: 4px; }
+  input[type=range] { width: 100%; accent-color: var(--blue); }
+  input[type=number], select, input[type=search] {
+    width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+  .big { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; cursor: pointer;
+           border: 1px solid var(--line); background: #fff; color: var(--ink); }
+  button:hover { border-color: var(--blue); color: var(--blue); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+  .kpi { padding: 16px; }
+  .kpi .v { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+  .kpi .l { color: var(--muted); font-size: 13px; }
+  .kpi .d { font-size: 12px; margin-top: 4px; color: var(--muted); }
+  .good { color: var(--green); } .bad { color: var(--red); } .warn { color: var(--amber); }
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 20px; }
+  .chart { position: relative; }
+  .chart.wide { grid-column: 1 / -1; }
+  .chart.wide svg { max-width: 760px; margin: 0 auto; }
+  svg { width: 100%; height: auto; display: block; overflow: visible; }
+  svg text { font: 12px -apple-system, "Segoe UI", Roboto, sans-serif; fill: var(--muted); }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+  .tip { position: absolute; pointer-events: none; background: var(--navy); color: #fff; font-size: 12px;
+         padding: 8px 10px; border-radius: 8px; white-space: nowrap; display: none; z-index: 5; }
+  .assume { background: #f8fafc; border-left: 4px solid var(--blue); }
+  .assume ul { margin: 6px 0 0; padding-left: 20px; }
+  .assume li { margin-bottom: 4px; }
+  .early-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .ew { background: var(--amber-bg); border: 1px solid #fcd9a0; border-radius: 10px; padding: 10px 12px; }
+  .ew b { display: block; }
+  .ew small { color: var(--muted); }
+  .tablebar { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tablebar > * { flex: 1 1 200px; }
+  .tablewrap { overflow: auto; max-height: 560px; border: 1px solid var(--line); border-radius: 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { position: sticky; top: 0; background: #f8fafc; cursor: pointer; user-select: none; font-size: 13px; }
+  th:hover { color: var(--blue); }
+  th .arrow { color: var(--blue); }
+  tr.due td { background: var(--red-bg); }
+  tr.early td { background: var(--amber-bg); }
+  .tag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .tag.due { background: #fee2e2; color: var(--red); }
+  .tag.early { background: #fde7b8; color: #92400e; }
+  .tag.ok { background: #e2e8f0; color: #475569; }
+  .bar { display: inline-block; height: 7px; border-radius: 4px; background: var(--blue); vertical-align: middle; margin-right: 8px; }
+  table.small th { cursor: default; }
+  table.small th:hover { color: inherit; }
+  .count { color: var(--muted); font-size: 13px; margin: 8px 2px 0; }
+  footer { color: var(--muted); font-size: 13px; padding: 0 24px 40px; }
+  @media (max-width: 860px) { .controls { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Rule Lab</h1>
+    <p>Test different service thresholds against the history of 120 cars. See how many breakdowns each
+       threshold would have caught or missed, and what that could cost. A decision-support tool for KM-Wächter.</p>
+    <span class="pill" id="realRule"></span>
+  </div>
+</header>
+
+<main><div class="wrap">
+
+  <section class="card" aria-label="Controls">
+    <div class="controls">
+      <div>
+        <label for="threshold">What-if service threshold</label>
+        <div class="big"><span id="thValue">80</span>% <span style="font-size:14px;font-weight:400;color:var(--muted)" id="thKm"></span></div>
+        <input type="range" id="threshold" min="10" max="110" step="1" value="80">
+        <div class="hint">A car is flagged for service once its wear reaches this percentage of the service interval.</div>
+        <div class="btns">
+          <button id="btnReal" type="button">Use the real 80% rule</button>
+          <button id="btnBest" type="button">Jump to the cheapest</button>
+        </div>
+      </div>
+      <div>
+        <label for="costBreakdown">Cost of one breakdown (€)</label>
+        <input type="number" id="costBreakdown" min="0" step="50">
+        <div class="hint">Example value. Replace with your own estimate.</div>
+      </div>
+      <div>
+        <label for="costService">Cost of one preventive service (€)</label>
+        <input type="number" id="costService" min="0" step="10">
+        <div class="hint">Example value. Replace with your own estimate.</div>
+      </div>
+      <div>
+        <label for="averted">Share of caught breakdowns a service would avert: <b id="avertedValue"></b></label>
+        <input type="range" id="averted" min="0" max="100" step="5">
+        <div class="hint">An assumption you set. The history cannot tell us this number.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="kpis" id="kpis" aria-label="Results at the selected threshold"></section>
+
+  <section class="card assume" aria-label="Assumptions">
+    <h2>How to read these numbers (assumptions)</h2>
+    <ul>
+      <li><b>“Caught”</b> means the car would have been flagged at this threshold <i>and</i> it did break down in the history.
+          It does <b>not</b> mean the breakdown was prevented. We do not know that.</li>
+      <li><b>Service cost</b> = flagged cars × your cost of one preventive service.</li>
+      <li><b>Breakdown cost</b> = (missed breakdowns + caught breakdowns × (1 − share averted)) × your cost of one breakdown.
+          The “share averted” slider is your assumption, not a measurement.</li>
+      <li><b>No preventive service</b> costs every breakdown in the history × your cost of one breakdown.</li>
+      <li>The history is <b>one snapshot of 120 cars</b> (<span id="nBreak"></span> broke down), with no dates.
+          The risk score is checked on the same cars it was built from, so there is no independent test.</li>
+      <li>The costs are <b>estimates for comparing thresholds</b>, not forecasts. The default euro values are examples.</li>
+      <li>This page does <b>not</b> change the real rule. The real service interval and 80% threshold stay in the application.</li>
+    </ul>
+  </section>
+
+  <section class="charts" aria-label="Charts">
+    <div class="card chart"><h2>Breakdowns caught and missed</h2>
+      <p class="sub">For every threshold: how many of the historical breakdowns it would have flagged.</p>
+      <svg id="chartCatch" viewBox="0 0 640 300" role="img" aria-label="Caught and missed breakdowns by threshold"></svg>
+      <div class="legend" id="legCatch"></div><div class="tip" id="tipCatch"></div></div>
+    <div class="card chart"><h2>Estimated cost by threshold</h2>
+      <p class="sub">Service cost, breakdown cost and the total, using the costs you entered.</p>
+      <svg id="chartCost" viewBox="0 0 640 300" role="img" aria-label="Estimated cost by threshold"></svg>
+      <div class="legend" id="legCost"></div><div class="tip" id="tipCost"></div></div>
+    <div class="card chart wide"><h2>Three scenarios side by side</h2>
+      <p class="sub">No preventive service, the real 80% rule, and the threshold you selected.</p>
+      <svg id="chartBars" viewBox="0 0 640 300" role="img" aria-label="Scenario cost comparison"></svg>
+      <div class="legend" id="legBars"></div></div>
+  </section>
+
+  <section class="card" aria-label="Early warning vehicles">
+    <h2>Early-warning vehicles <span id="ewCount" class="tag early"></span></h2>
+    <p class="sub" id="ewSub"></p>
+    <div class="early-list" id="ewList"></div>
+  </section>
+
+  <section class="card" aria-label="Vehicle table">
+    <h2>All vehicles</h2>
+    <p class="sub">Click a column title to sort. Status and early warning follow the threshold you selected above.</p>
+    <div class="tablebar">
+      <input type="search" id="search" placeholder="Search a vehicle, e.g. VOS-1822" aria-label="Search vehicles">
+      <select id="filter" aria-label="Filter vehicles">
+        <option value="all">Show all vehicles</option>
+        <option value="due">Service due only</option>
+        <option value="early">Early warnings only</option>
+        <option value="broke">Broke down in the history</option>
+      </select>
+    </div>
+    <div class="tablewrap"><table id="cars"><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div>
+    <div class="count" id="rowCount"></div>
+  </section>
+
+  <section class="card" aria-label="What the data says">
+    <h2>What the history says about each factor</h2>
+    <p class="sub">AUC is how often a car that broke down has the higher value than one that did not.
+       0.5 means no difference at all; 1.0 means a perfect separator.</p>
+    <div class="tablewrap" style="max-height:none"><table class="small" id="factors"></table></div>
+    <p class="sub" style="margin-top:12px" id="factorNote"></p>
+  </section>
+
+</div></main>
+
+<footer><div class="wrap">
+  Rule Lab is part of the KM-Wächter teaching project. Vossberg Mobility is a fictional company.
+  Built from fleet_history.csv, km_wachter.py and analyze.py.
+</div></footer>
+
+<script>
+const DATA = {"interval_km": 15000, "rule_percent": 80, "early_score": 60, "defaults": {"breakdown_cost": 1500, "service_cost": 250, "averted_share": 0.5}, "cars": [{"id": "VOS-1822", "km_since_service": 13977, "wear_pct": 93.18, "risk_score": 91.63, "due_80": true, "broke_down": true, "daily_km": 200, "load_factor": 0.98, "odometer_km": 38774, "age_years": 4}, {"id": "VOS-1728", "km_since_service": 13882, "wear_pct": 92.55, "risk_score": 90.38, "due_80": true, "broke_down": true, "daily_km": 244, "load_factor": 0.71, "odometer_km": 67990, "age_years": 7}, {"id": "VOS-1217", "km_since_service": 15657, "wear_pct": 104.38, "risk_score": 89.6, "due_80": true, "broke_down": false, "daily_km": 164, "load_factor": 0.79, "odometer_km": 77447, "age_years": 10}, {"id": "VOS-1259", "km_since_service": 12556, "wear_pct": 83.71, "risk_score": 88.59, "due_80": true, "broke_down": true, "daily_km": 229, "load_factor": 0.88, "odometer_km": 15111, "age_years": 1}, {"id": "VOS-1505", "km_since_service": 14984, "wear_pct": 99.89, "risk_score": 83.59, "due_80": true, "broke_down": true, "daily_km": 160, "load_factor": 0.67, "odometer_km": 35463, "age_years": 4}, {"id": "VOS-1098", "km_since_service": 12132, "wear_pct": 80.88, "risk_score": 79.7, "due_80": true, "broke_down": true, "daily_km": 172, "load_factor": 0.74, "odometer_km": 67966, "age_years": 7}, {"id": "VOS-1032", "km_since_service": 16296, "wear_pct": 108.64, "risk_score": 78.52, "due_80": true, "broke_down": false, "daily_km": 134, "load_factor": 0.62, "odometer_km": 12445, "age_years": 1}, {"id": "VOS-1082", "km_since_service": 14176, "wear_pct": 94.51, "risk_score": 78.38, "due_80": true, "broke_down": true, "daily_km": 173, "load_factor": 0.52, "odometer_km": 30088, "age_years": 4}, {"id": "VOS-1755", "km_since_service": 12684, "wear_pct": 84.56, "risk_score": 78.08, "due_80": true, "broke_down": true, "daily_km": 177, "load_factor": 0.62, "odometer_km": 93305, "age_years": 11}, {"id": "VOS-1831", "km_since_service": 14122, "wear_pct": 94.15, "risk_score": 78.0, "due_80": true, "broke_down": true, "daily_km": 159, "load_factor": 0.57, "odometer_km": 31536, "age_years": 4}, {"id": "VOS-1471", "km_since_service": 11396, "wear_pct": 75.97, "risk_score": 77.28, "due_80": false, "broke_down": true, "daily_km": 177, "load_factor": 0.75, "odometer_km": 69982, "age_years": 8}, {"id": "VOS-1162", "km_since_service": 11039, "wear_pct": 73.59, "risk_score": 76.77, "due_80": false, "broke_down": false, "daily_km": 187, "load_factor": 0.75, "odometer_km": 89514, "age_years": 11}, {"id": "VOS-1707", "km_since_service": 12747, "wear_pct": 84.98, "risk_score": 76.12, "due_80": true, "broke_down": true, "daily_km": 168, "load_factor": 0.59, "odometer_km": 52759, "age_years": 5}, {"id": "VOS-1224", "km_since_service": 13380, "wear_pct": 89.2, "risk_score": 74.97, "due_80": true, "broke_down": true, "daily_km": 186, "load_factor": 0.51, "odometer_km": 71925, "age_years": 7}, {"id": "VOS-1594", "km_since_service": 10500, "wear_pct": 70.0, "risk_score": 73.33, "due_80": false, "broke_down": false, "daily_km": 183, "load_factor": 0.73, "odometer_km": 71731, "age_years": 7}, {"id": "VOS-1525", "km_since_service": 11134, "wear_pct": 74.23, "risk_score": 72.0, "due_80": false, "broke_down": true, "daily_km": 179, "load_factor": 0.63, "odometer_km": 33586, "age_years": 4}, {"id": "VOS-1643", "km_since_service": 7605, "wear_pct": 50.7, "risk_score": 71.93, "due_80": false, "broke_down": false, "daily_km": 223, "load_factor": 0.74, "odometer_km": 42577, "age_years": 5}, {"id": "VOS-1130", "km_since_service": 15185, "wear_pct": 101.23, "risk_score": 69.82, "due_80": true, "broke_down": false, "daily_km": 118, "load_factor": 0.56, "odometer_km": 12997, "age_years": 1}, {"id": "VOS-1395", "km_since_service": 8847, "wear_pct": 58.98, "risk_score": 68.3, "due_80": false, "broke_down": false, "daily_km": 179, "load_factor": 0.67, "odometer_km": 25688, "age_years": 2}, {"id": "VOS-1767", "km_since_service": 6262, "wear_pct": 41.75, "risk_score": 67.75, "due_80": false, "broke_down": false, "daily_km": 209, "load_factor": 0.74, "odometer_km": 25359, "age_years": 3}, {"id": "VOS-1309", "km_since_service": 5561, "wear_pct": 37.07, "risk_score": 66.9, "due_80": false, "broke_down": true, "daily_km": 223, "load_factor": 0.87, "odometer_km": 75652, "age_years": 9}, {"id": "VOS-1366", "km_since_service": 14890, "wear_pct": 99.27, "risk_score": 66.83, "due_80": true, "broke_down": true, "daily_km": 124, "load_factor": 0.51, "odometer_km": 35366, "age_years": 3}, {"id": "VOS-1580", "km_since_service": 5194, "wear_pct": 34.63, "risk_score": 66.6, "due_80": false, "broke_down": false, "daily_km": 229, "load_factor": 0.98, "odometer_km": 42688, "age_years": 3}, {"id": "VOS-1137", "km_since_service": 10454, "wear_pct": 69.69, "risk_score": 66.6, "due_80": false, "broke_down": false, "daily_km": 154, "load_factor": 0.7, "odometer_km": 98893, "age_years": 11}, {"id": "VOS-1390", "km_since_service": 15128, "wear_pct": 100.85, "risk_score": 66.41, "due_80": true, "broke_down": false, "daily_km": 121, "load_factor": 0.5, "odometer_km": 16610, "age_years": 2}, {"id": "VOS-1464", "km_since_service": 12879, "wear_pct": 85.86, "risk_score": 66.28, "due_80": true, "broke_down": false, "daily_km": 146, "load_factor": 0.51, "odometer_km": 83215, "age_years": 9}, {"id": "VOS-1073", "km_since_service": 14513, "wear_pct": 96.75, "risk_score": 64.87, "due_80": true, "broke_down": true, "daily_km": 115, "load_factor": 0.52, "odometer_km": 96489, "age_years": 11}, {"id": "VOS-1300", "km_since_service": 13920, "wear_pct": 92.8, "risk_score": 64.66, "due_80": true, "broke_down": true, "daily_km": 130, "load_factor": 0.49, "odometer_km": 77636, "age_years": 8}, {"id": "VOS-1649", "km_since_service": 4306, "wear_pct": 28.71, "risk_score": 62.66, "due_80": false, "broke_down": false, "daily_km": 218, "load_factor": 0.87, "odometer_km": 37855, "age_years": 4}, {"id": "VOS-1534", "km_since_service": 14027, "wear_pct": 93.51, "risk_score": 61.48, "due_80": true, "broke_down": false, "daily_km": 119, "load_factor": 0.45, "odometer_km": 100997, "age_years": 11}, {"id": "VOS-1616", "km_since_service": 7002, "wear_pct": 46.68, "risk_score": 61.38, "due_80": false, "broke_down": false, "daily_km": 162, "load_factor": 0.66, "odometer_km": 98667, "age_years": 11}, {"id": "VOS-1114", "km_since_service": 10291, "wear_pct": 68.61, "risk_score": 60.17, "due_80": false, "broke_down": false, "daily_km": 150, "load_factor": 0.57, "odometer_km": 91631, "age_years": 11}, {"id": "VOS-1182", "km_since_service": 11150, "wear_pct": 74.33, "risk_score": 60.15, "due_80": false, "broke_down": false, "daily_km": 140, "load_factor": 0.54, "odometer_km": 36763, "age_years": 4}, {"id": "VOS-1206", "km_since_service": 10989, "wear_pct": 73.26, "risk_score": 59.11, "due_80": false, "broke_down": true, "daily_km": 130, "load_factor": 0.6, "odometer_km": 35470, "age_years": 4}, {"id": "VOS-1168", "km_since_service": 9057, "wear_pct": 60.38, "risk_score": 58.49, "due_80": false, "broke_down": false, "daily_km": 127, "load_factor": 0.7, "odometer_km": 37327, "age_years": 4}, {"id": "VOS-1834", "km_since_service": 5670, "wear_pct": 37.8, "risk_score": 58.29, "due_80": false, "broke_down": false, "daily_km": 162, "load_factor": 0.71, "odometer_km": 38501, "age_years": 3}, {"id": "VOS-1235", "km_since_service": 2713, "wear_pct": 18.09, "risk_score": 57.2, "due_80": false, "broke_down": false, "daily_km": 225, "load_factor": 0.88, "odometer_km": 54239, "age_years": 7}, {"id": "VOS-1493", "km_since_service": 13813, "wear_pct": 92.09, "risk_score": 56.78, "due_80": true, "broke_down": true, "daily_km": 124, "load_factor": 0.37, "odometer_km": 83412, "age_years": 10}, {"id": "VOS-1213", "km_since_service": 11576, "wear_pct": 77.17, "risk_score": 56.66, "due_80": false, "broke_down": false, "daily_km": 140, "load_factor": 0.44, "odometer_km": 76613, "age_years": 9}, {"id": "VOS-1457", "km_since_service": 13421, "wear_pct": 89.47, "risk_score": 56.55, "due_80": true, "broke_down": true, "daily_km": 128, "load_factor": 0.36, "odometer_km": 31936, "age_years": 4}, {"id": "VOS-1448", "km_since_service": 1700, "wear_pct": 11.33, "risk_score": 56.49, "due_80": false, "broke_down": false, "daily_km": 240, "load_factor": 0.98, "odometer_km": 77318, "age_years": 10}, {"id": "VOS-1664", "km_since_service": 12057, "wear_pct": 80.38, "risk_score": 56.29, "due_80": true, "broke_down": false, "daily_km": 128, "load_factor": 0.45, "odometer_km": 83564, "age_years": 10}, {"id": "VOS-1697", "km_since_service": 6008, "wear_pct": 40.05, "risk_score": 55.36, "due_80": false, "broke_down": false, "daily_km": 149, "load_factor": 0.65, "odometer_km": 39423, "age_years": 3}, {"id": "VOS-1521", "km_since_service": 13844, "wear_pct": 92.29, "risk_score": 55.22, "due_80": true, "broke_down": true, "daily_km": 97, "load_factor": 0.44, "odometer_km": 77628, "age_years": 9}, {"id": "VOS-1337", "km_since_service": 14108, "wear_pct": 94.05, "risk_score": 55.03, "due_80": true, "broke_down": false, "daily_km": 104, "load_factor": 0.37, "odometer_km": 65618, "age_years": 7}, {"id": "VOS-1326", "km_since_service": 3960, "wear_pct": 26.4, "risk_score": 54.53, "due_80": false, "broke_down": false, "daily_km": 212, "load_factor": 0.59, "odometer_km": 46966, "age_years": 4}, {"id": "VOS-1609", "km_since_service": 5211, "wear_pct": 34.74, "risk_score": 54.49, "due_80": false, "broke_down": false, "daily_km": 168, "load_factor": 0.64, "odometer_km": 33185, "age_years": 3}, {"id": "VOS-1315", "km_since_service": 5653, "wear_pct": 37.69, "risk_score": 54.42, "due_80": false, "broke_down": false, "daily_km": 167, "load_factor": 0.59, "odometer_km": 30629, "age_years": 3}, {"id": "VOS-1741", "km_since_service": 8769, "wear_pct": 58.46, "risk_score": 54.26, "due_80": false, "broke_down": false, "daily_km": 138, "load_factor": 0.55, "odometer_km": 17067, "age_years": 2}, {"id": "VOS-1778", "km_since_service": 2719, "wear_pct": 18.13, "risk_score": 53.59, "due_80": false, "broke_down": false, "daily_km": 195, "load_factor": 0.79, "odometer_km": 34403, "age_years": 5}, {"id": "VOS-1038", "km_since_service": 5116, "wear_pct": 34.11, "risk_score": 53.39, "due_80": false, "broke_down": true, "daily_km": 177, "load_factor": 0.59, "odometer_km": 32282, "age_years": 3}, {"id": "VOS-1813", "km_since_service": 15135, "wear_pct": 100.9, "risk_score": 52.61, "due_80": true, "broke_down": false, "daily_km": 77, "load_factor": 0.35, "odometer_km": 56367, "age_years": 7}, {"id": "VOS-1000", "km_since_service": 3507, "wear_pct": 23.38, "risk_score": 52.47, "due_80": false, "broke_down": false, "daily_km": 172, "load_factor": 0.7, "odometer_km": 43322, "age_years": 4}, {"id": "VOS-1548", "km_since_service": 12607, "wear_pct": 84.05, "risk_score": 52.31, "due_80": true, "broke_down": false, "daily_km": 111, "load_factor": 0.42, "odometer_km": 22238, "age_years": 2}, {"id": "VOS-1189", "km_since_service": 2921, "wear_pct": 19.47, "risk_score": 52.06, "due_80": false, "broke_down": false, "daily_km": 195, "load_factor": 0.68, "odometer_km": 93973, "age_years": 10}, {"id": "VOS-1562", "km_since_service": 1926, "wear_pct": 12.84, "risk_score": 51.98, "due_80": false, "broke_down": false, "daily_km": 201, "load_factor": 0.75, "odometer_km": 53016, "age_years": 6}, {"id": "VOS-1656", "km_since_service": 6850, "wear_pct": 45.67, "risk_score": 51.76, "due_80": false, "broke_down": false, "daily_km": 154, "load_factor": 0.51, "odometer_km": 60173, "age_years": 7}, {"id": "VOS-1582", "km_since_service": 10316, "wear_pct": 68.77, "risk_score": 51.7, "due_80": false, "broke_down": false, "daily_km": 131, "load_factor": 0.5, "odometer_km": 69576, "age_years": 8}, {"id": "VOS-1689", "km_since_service": 8372, "wear_pct": 55.81, "risk_score": 51.63, "due_80": false, "broke_down": false, "daily_km": 157, "load_factor": 0.43, "odometer_km": 66100, "age_years": 6}, {"id": "VOS-1760", "km_since_service": 906, "wear_pct": 6.04, "risk_score": 51.31, "due_80": false, "broke_down": false, "daily_km": 212, "load_factor": 0.83, "odometer_km": 91972, "age_years": 11}, {"id": "VOS-1349", "km_since_service": 1086, "wear_pct": 7.24, "risk_score": 51.31, "due_80": false, "broke_down": true, "daily_km": 204, "load_factor": 0.86, "odometer_km": 52832, "age_years": 5}, {"id": "VOS-1359", "km_since_service": 10814, "wear_pct": 72.09, "risk_score": 51.22, "due_80": false, "broke_down": true, "daily_km": 117, "load_factor": 0.53, "odometer_km": 79369, "age_years": 9}, {"id": "VOS-1633", "km_since_service": 12404, "wear_pct": 82.69, "risk_score": 51.16, "due_80": true, "broke_down": false, "daily_km": 112, "load_factor": 0.4, "odometer_km": 9379, "age_years": 2}, {"id": "VOS-1512", "km_since_service": 15921, "wear_pct": 106.14, "risk_score": 50.86, "due_80": true, "broke_down": true, "daily_km": 80, "load_factor": 0.25, "odometer_km": 33812, "age_years": 4}, {"id": "VOS-1379", "km_since_service": 6744, "wear_pct": 44.96, "risk_score": 50.53, "due_80": false, "broke_down": true, "daily_km": 131, "load_factor": 0.58, "odometer_km": 23089, "age_years": 3}, {"id": "VOS-1791", "km_since_service": 8983, "wear_pct": 59.89, "risk_score": 50.45, "due_80": false, "broke_down": false, "daily_km": 146, "load_factor": 0.43, "odometer_km": 90464, "age_years": 10}, {"id": "VOS-1285", "km_since_service": 8360, "wear_pct": 55.73, "risk_score": 49.15, "due_80": false, "broke_down": false, "daily_km": 124, "load_factor": 0.56, "odometer_km": 13275, "age_years": 2}, {"id": "VOS-1685", "km_since_service": 13759, "wear_pct": 91.73, "risk_score": 48.75, "due_80": true, "broke_down": false, "daily_km": 95, "load_factor": 0.29, "odometer_km": 66500, "age_years": 7}, {"id": "VOS-1333", "km_since_service": 11615, "wear_pct": 77.43, "risk_score": 48.49, "due_80": false, "broke_down": false, "daily_km": 118, "load_factor": 0.38, "odometer_km": 41009, "age_years": 4}, {"id": "VOS-1705", "km_since_service": 5536, "wear_pct": 36.91, "risk_score": 48.32, "due_80": false, "broke_down": false, "daily_km": 148, "load_factor": 0.57, "odometer_km": 80872, "age_years": 8}, {"id": "VOS-1020", "km_since_service": 11823, "wear_pct": 78.82, "risk_score": 46.72, "due_80": false, "broke_down": false, "daily_km": 92, "load_factor": 0.42, "odometer_km": 29573, "age_years": 4}, {"id": "VOS-1433", "km_since_service": 13270, "wear_pct": 88.47, "risk_score": 46.5, "due_80": true, "broke_down": false, "daily_km": 83, "load_factor": 0.33, "odometer_km": 64116, "age_years": 8}, {"id": "VOS-1048", "km_since_service": 1989, "wear_pct": 13.26, "risk_score": 45.55, "due_80": false, "broke_down": false, "daily_km": 165, "load_factor": 0.69, "odometer_km": 41085, "age_years": 4}, {"id": "VOS-1773", "km_since_service": 566, "wear_pct": 3.77, "risk_score": 45.44, "due_80": false, "broke_down": false, "daily_km": 196, "load_factor": 0.68, "odometer_km": 28626, "age_years": 3}, {"id": "VOS-1599", "km_since_service": 5824, "wear_pct": 38.83, "risk_score": 45.43, "due_80": false, "broke_down": true, "daily_km": 148, "load_factor": 0.49, "odometer_km": 46184, "age_years": 5}, {"id": "VOS-1811", "km_since_service": 4455, "wear_pct": 29.7, "risk_score": 45.32, "due_80": false, "broke_down": false, "daily_km": 132, "load_factor": 0.65, "odometer_km": 83731, "age_years": 9}, {"id": "VOS-1305", "km_since_service": 7519, "wear_pct": 50.13, "risk_score": 45.24, "due_80": false, "broke_down": false, "daily_km": 130, "load_factor": 0.47, "odometer_km": 92834, "age_years": 11}, {"id": "VOS-1497", "km_since_service": 3083, "wear_pct": 20.55, "risk_score": 44.95, "due_80": false, "broke_down": false, "daily_km": 152, "load_factor": 0.64, "odometer_km": 12591, "age_years": 2}, {"id": "VOS-1714", "km_since_service": 8362, "wear_pct": 55.75, "risk_score": 43.76, "due_80": false, "broke_down": false, "daily_km": 119, "load_factor": 0.46, "odometer_km": 35325, "age_years": 4}, {"id": "VOS-1425", "km_since_service": 10768, "wear_pct": 71.79, "risk_score": 43.74, "due_80": false, "broke_down": false, "daily_km": 128, "load_factor": 0.29, "odometer_km": 37968, "age_years": 4}, {"id": "VOS-1437", "km_since_service": 2967, "wear_pct": 19.78, "risk_score": 43.56, "due_80": false, "broke_down": false, "daily_km": 161, "load_factor": 0.57, "odometer_km": 79523, "age_years": 9}, {"id": "VOS-1241", "km_since_service": 3755, "wear_pct": 25.03, "risk_score": 43.05, "due_80": false, "broke_down": false, "daily_km": 156, "load_factor": 0.53, "odometer_km": 9114, "age_years": 1}, {"id": "VOS-1541", "km_since_service": 11193, "wear_pct": 74.62, "risk_score": 43.03, "due_80": false, "broke_down": false, "daily_km": 80, "load_factor": 0.44, "odometer_km": 101995, "age_years": 11}, {"id": "VOS-1024", "km_since_service": 12048, "wear_pct": 80.32, "risk_score": 42.82, "due_80": true, "broke_down": false, "daily_km": 103, "load_factor": 0.25, "odometer_km": 47698, "age_years": 5}, {"id": "VOS-1665", "km_since_service": 2740, "wear_pct": 18.27, "risk_score": 39.47, "due_80": false, "broke_down": false, "daily_km": 155, "load_factor": 0.55, "odometer_km": 42249, "age_years": 4}, {"id": "VOS-1447", "km_since_service": 10994, "wear_pct": 73.29, "risk_score": 38.53, "due_80": false, "broke_down": false, "daily_km": 85, "load_factor": 0.35, "odometer_km": 95329, "age_years": 11}, {"id": "VOS-1276", "km_since_service": 12110, "wear_pct": 80.73, "risk_score": 37.96, "due_80": true, "broke_down": false, "daily_km": 59, "load_factor": 0.25, "odometer_km": 49911, "age_years": 7}, {"id": "VOS-1096", "km_since_service": 11807, "wear_pct": 78.71, "risk_score": 37.61, "due_80": false, "broke_down": false, "daily_km": 76, "load_factor": 0.25, "odometer_km": 61877, "age_years": 7}, {"id": "VOS-1051", "km_since_service": 2977, "wear_pct": 19.85, "risk_score": 37.49, "due_80": false, "broke_down": false, "daily_km": 136, "load_factor": 0.56, "odometer_km": 84381, "age_years": 10}, {"id": "VOS-1196", "km_since_service": 6383, "wear_pct": 42.55, "risk_score": 37.11, "due_80": false, "broke_down": false, "daily_km": 114, "load_factor": 0.43, "odometer_km": 19368, "age_years": 1}, {"id": "VOS-1408", "km_since_service": 1183, "wear_pct": 7.89, "risk_score": 36.53, "due_80": false, "broke_down": false, "daily_km": 146, "load_factor": 0.61, "odometer_km": 26709, "age_years": 3}, {"id": "VOS-1746", "km_since_service": 3264, "wear_pct": 21.76, "risk_score": 36.21, "due_80": false, "broke_down": false, "daily_km": 136, "load_factor": 0.52, "odometer_km": 47775, "age_years": 6}, {"id": "VOS-1175", "km_since_service": 5872, "wear_pct": 39.15, "risk_score": 35.97, "due_80": false, "broke_down": false, "daily_km": 106, "load_factor": 0.47, "odometer_km": 24484, "age_years": 2}, {"id": "VOS-1558", "km_since_service": 11642, "wear_pct": 77.61, "risk_score": 35.63, "due_80": false, "broke_down": false, "daily_km": 59, "load_factor": 0.25, "odometer_km": 38629, "age_years": 4}, {"id": "VOS-1788", "km_since_service": 3849, "wear_pct": 25.66, "risk_score": 35.63, "due_80": false, "broke_down": false, "daily_km": 137, "load_factor": 0.46, "odometer_km": 95909, "age_years": 11}, {"id": "VOS-1251", "km_since_service": 11763, "wear_pct": 78.42, "risk_score": 35.42, "due_80": false, "broke_down": false, "daily_km": 52, "load_factor": 0.25, "odometer_km": 45981, "age_years": 5}, {"id": "VOS-1124", "km_since_service": 2478, "wear_pct": 16.52, "risk_score": 35.07, "due_80": false, "broke_down": false, "daily_km": 154, "load_factor": 0.51, "odometer_km": 79437, "age_years": 9}, {"id": "VOS-1404", "km_since_service": 5885, "wear_pct": 39.23, "risk_score": 33.8, "due_80": false, "broke_down": false, "daily_km": 116, "load_factor": 0.38, "odometer_km": 9922, "age_years": 1}, {"id": "VOS-1143", "km_since_service": 11216, "wear_pct": 74.77, "risk_score": 33.72, "due_80": false, "broke_down": false, "daily_km": 54, "load_factor": 0.25, "odometer_km": 28911, "age_years": 3}, {"id": "VOS-1084", "km_since_service": 7599, "wear_pct": 50.66, "risk_score": 33.67, "due_80": false, "broke_down": false, "daily_km": 89, "load_factor": 0.39, "odometer_km": 11478, "age_years": 1}, {"id": "VOS-1479", "km_since_service": 6258, "wear_pct": 41.72, "risk_score": 33.62, "due_80": false, "broke_down": false, "daily_km": 86, "load_factor": 0.46, "odometer_km": 4841, "age_years": 1}, {"id": "VOS-1067", "km_since_service": 8686, "wear_pct": 57.91, "risk_score": 33.01, "due_80": false, "broke_down": false, "daily_km": 81, "load_factor": 0.35, "odometer_km": 71145, "age_years": 8}, {"id": "VOS-1258", "km_since_service": 1419, "wear_pct": 9.46, "risk_score": 32.67, "due_80": false, "broke_down": false, "daily_km": 133, "load_factor": 0.57, "odometer_km": 19521, "age_years": 2}, {"id": "VOS-1160", "km_since_service": 5832, "wear_pct": 38.88, "risk_score": 32.24, "due_80": false, "broke_down": false, "daily_km": 98, "load_factor": 0.43, "odometer_km": 36955, "age_years": 4}, {"id": "VOS-1801", "km_since_service": 4319, "wear_pct": 28.79, "risk_score": 32.11, "due_80": false, "broke_down": false, "daily_km": 147, "load_factor": 0.26, "odometer_km": 83023, "age_years": 10}, {"id": "VOS-1287", "km_since_service": 729, "wear_pct": 4.86, "risk_score": 30.66, "due_80": false, "broke_down": false, "daily_km": 140, "load_factor": 0.54, "odometer_km": 87183, "age_years": 9}, {"id": "VOS-1573", "km_since_service": 5412, "wear_pct": 36.08, "risk_score": 28.97, "due_80": false, "broke_down": false, "daily_km": 118, "load_factor": 0.33, "odometer_km": 33076, "age_years": 3}, {"id": "VOS-1419", "km_since_service": 8931, "wear_pct": 59.54, "risk_score": 28.62, "due_80": false, "broke_down": false, "daily_km": 60, "load_factor": 0.25, "odometer_km": 52463, "age_years": 7}, {"id": "VOS-1007", "km_since_service": 2672, "wear_pct": 17.81, "risk_score": 26.11, "due_80": false, "broke_down": false, "daily_km": 110, "load_factor": 0.53, "odometer_km": 109463, "age_years": 11}, {"id": "VOS-1603", "km_since_service": 4520, "wear_pct": 30.13, "risk_score": 25.22, "due_80": false, "broke_down": false, "daily_km": 91, "load_factor": 0.41, "odometer_km": 85039, "age_years": 9}, {"id": "VOS-1352", "km_since_service": 5749, "wear_pct": 38.33, "risk_score": 25.14, "due_80": false, "broke_down": false, "daily_km": 76, "load_factor": 0.37, "odometer_km": 64207, "age_years": 7}, {"id": "VOS-1371", "km_since_service": 6354, "wear_pct": 42.36, "risk_score": 21.87, "due_80": false, "broke_down": false, "daily_km": 40, "load_factor": 0.25, "odometer_km": 42607, "age_years": 4}, {"id": "VOS-1107", "km_since_service": 4165, "wear_pct": 27.77, "risk_score": 21.09, "due_80": false, "broke_down": false, "daily_km": 94, "load_factor": 0.32, "odometer_km": 44177, "age_years": 4}, {"id": "VOS-1626", "km_since_service": 5341, "wear_pct": 35.61, "risk_score": 19.44, "due_80": false, "broke_down": false, "daily_km": 80, "load_factor": 0.25, "odometer_km": 36315, "age_years": 5}, {"id": "VOS-1486", "km_since_service": 2798, "wear_pct": 18.65, "risk_score": 18.79, "due_80": false, "broke_down": false, "daily_km": 93, "load_factor": 0.4, "odometer_km": 69589, "age_years": 7}, {"id": "VOS-1722", "km_since_service": 2866, "wear_pct": 19.11, "risk_score": 18.01, "due_80": false, "broke_down": false, "daily_km": 100, "load_factor": 0.34, "odometer_km": 53553, "age_years": 7}, {"id": "VOS-1060", "km_since_service": 3376, "wear_pct": 22.51, "risk_score": 12.57, "due_80": false, "broke_down": false, "daily_km": 69, "load_factor": 0.25, "odometer_km": 24414, "age_years": 2}, {"id": "VOS-1149", "km_since_service": 3603, "wear_pct": 24.02, "risk_score": 11.78, "due_80": false, "broke_down": false, "daily_km": 40, "load_factor": 0.25, "odometer_km": 79095, "age_years": 10}, {"id": "VOS-1267", "km_since_service": 578, "wear_pct": 3.85, "risk_score": 11.21, "due_80": false, "broke_down": false, "daily_km": 106, "load_factor": 0.28, "odometer_km": 41998, "age_years": 4}, {"id": "VOS-1672", "km_since_service": 1180, "wear_pct": 7.87, "risk_score": 7.98, "due_80": false, "broke_down": false, "daily_km": 75, "load_factor": 0.3, "odometer_km": 87018, "age_years": 10}], "scenarios": [{"threshold": 10, "flagged": 112, "caught": 25, "missed": 1, "extra": 87}, {"threshold": 11, "flagged": 112, "caught": 25, "missed": 1, "extra": 87}, {"threshold": 12, "flagged": 111, "caught": 25, "missed": 1, "extra": 86}, {"threshold": 13, "flagged": 110, "caught": 25, "missed": 1, "extra": 85}, {"threshold": 14, "flagged": 109, "caught": 25, "missed": 1, "extra": 84}, {"threshold": 15, "flagged": 109, "caught": 25, "missed": 1, "extra": 84}, {"threshold": 16, "flagged": 109, "caught": 25, "missed": 1, "extra": 84}, {"threshold": 17, "flagged": 108, "caught": 25, "missed": 1, "extra": 83}, {"threshold": 18, "flagged": 107, "caught": 25, "missed": 1, "extra": 82}, {"threshold": 19, "flagged": 103, "caught": 25, "missed": 1, "extra": 78}, {"threshold": 20, "flagged": 99, "caught": 25, "missed": 1, "extra": 74}, {"threshold": 21, "flagged": 98, "caught": 25, "missed": 1, "extra": 73}, {"threshold": 22, "flagged": 97, "caught": 25, "missed": 1, "extra": 72}, {"threshold": 23, "flagged": 96, "caught": 25, "missed": 1, "extra": 71}, {"threshold": 24, "flagged": 95, "caught": 25, "missed": 1, "extra": 70}, {"threshold": 25, "flagged": 94, "caught": 25, "missed": 1, "extra": 69}, {"threshold": 26, "flagged": 92, "caught": 25, "missed": 1, "extra": 67}, {"threshold": 27, "flagged": 91, "caught": 25, "missed": 1, "extra": 66}, {"threshold": 28, "flagged": 90, "caught": 25, "missed": 1, "extra": 65}, {"threshold": 29, "flagged": 88, "caught": 25, "missed": 1, "extra": 63}, {"threshold": 30, "flagged": 87, "caught": 25, "missed": 1, "extra": 62}, {"threshold": 31, "flagged": 86, "caught": 25, "missed": 1, "extra": 61}, {"threshold": 32, "flagged": 86, "caught": 25, "missed": 1, "extra": 61}, {"threshold": 33, "flagged": 86, "caught": 25, "missed": 1, "extra": 61}, {"threshold": 34, "flagged": 86, "caught": 25, "missed": 1, "extra": 61}, {"threshold": 35, "flagged": 83, "caught": 24, "missed": 2, "extra": 59}, {"threshold": 36, "flagged": 82, "caught": 24, "missed": 2, "extra": 58}, {"threshold": 37, "flagged": 80, "caught": 24, "missed": 2, "extra": 56}, {"threshold": 38, "flagged": 77, "caught": 23, "missed": 3, "extra": 54}, {"threshold": 39, "flagged": 74, "caught": 22, "missed": 4, "extra": 52}, {"threshold": 40, "flagged": 72, "caught": 22, "missed": 4, "extra": 50}, {"threshold": 41, "flagged": 71, "caught": 22, "missed": 4, "extra": 49}, {"threshold": 42, "flagged": 69, "caught": 22, "missed": 4, "extra": 47}, {"threshold": 43, "flagged": 67, "caught": 22, "missed": 4, "extra": 45}, {"threshold": 44, "flagged": 67, "caught": 22, "missed": 4, "extra": 45}, {"threshold": 45, "flagged": 66, "caught": 21, "missed": 5, "extra": 45}, {"threshold": 46, "flagged": 65, "caught": 21, "missed": 5, "extra": 44}, {"threshold": 47, "flagged": 64, "caught": 21, "missed": 5, "extra": 43}, {"threshold": 48, "flagged": 64, "caught": 21, "missed": 5, "extra": 43}, {"threshold": 49, "flagged": 64, "caught": 21, "missed": 5, "extra": 43}, {"threshold": 50, "flagged": 64, "caught": 21, "missed": 5, "extra": 43}, {"threshold": 51, "flagged": 61, "caught": 21, "missed": 5, "extra": 40}, {"threshold": 52, "flagged": 61, "caught": 21, "missed": 5, "extra": 40}, {"threshold": 53, "flagged": 61, "caught": 21, "missed": 5, "extra": 40}, {"threshold": 54, "flagged": 61, "caught": 21, "missed": 5, "extra": 40}, {"threshold": 55, "flagged": 61, "caught": 21, "missed": 5, "extra": 40}, {"threshold": 56, "flagged": 58, "caught": 21, "missed": 5, "extra": 37}, {"threshold": 57, "flagged": 58, "caught": 21, "missed": 5, "extra": 37}, {"threshold": 58, "flagged": 57, "caught": 21, "missed": 5, "extra": 36}, {"threshold": 59, "flagged": 55, "caught": 21, "missed": 5, "extra": 34}, {"threshold": 60, "flagged": 53, "caught": 21, "missed": 5, "extra": 32}, {"threshold": 61, "flagged": 52, "caught": 21, "missed": 5, "extra": 31}, {"threshold": 62, "flagged": 52, "caught": 21, "missed": 5, "extra": 31}, {"threshold": 63, "flagged": 52, "caught": 21, "missed": 5, "extra": 31}, {"threshold": 64, "flagged": 52, "caught": 21, "missed": 5, "extra": 31}, {"threshold": 65, "flagged": 52, "caught": 21, "missed": 5, "extra": 31}, {"threshold": 66, "flagged": 52, "caught": 21, "missed": 5, "extra": 31}, {"threshold": 67, "flagged": 52, "caught": 21, "missed": 5, "extra": 31}, {"threshold": 68, "flagged": 52, "caught": 21, "missed": 5, "extra": 31}, {"threshold": 69, "flagged": 50, "caught": 21, "missed": 5, "extra": 29}, {"threshold": 70, "flagged": 49, "caught": 21, "missed": 5, "extra": 28}, {"threshold": 71, "flagged": 48, "caught": 21, "missed": 5, "extra": 27}, {"threshold": 72, "flagged": 47, "caught": 21, "missed": 5, "extra": 26}, {"threshold": 73, "flagged": 46, "caught": 20, "missed": 6, "extra": 26}, {"threshold": 74, "flagged": 43, "caught": 19, "missed": 7, "extra": 24}, {"threshold": 75, "flagged": 39, "caught": 18, "missed": 8, "extra": 21}, {"threshold": 76, "flagged": 38, "caught": 17, "missed": 9, "extra": 21}, {"threshold": 77, "flagged": 38, "caught": 17, "missed": 9, "extra": 21}, {"threshold": 78, "flagged": 35, "caught": 17, "missed": 9, "extra": 18}, {"threshold": 79, "flagged": 32, "caught": 17, "missed": 9, "extra": 15}, {"threshold": 80, "flagged": 32, "caught": 17, "missed": 9, "extra": 15}, {"threshold": 81, "flagged": 28, "caught": 16, "missed": 10, "extra": 12}, {"threshold": 82, "flagged": 28, "caught": 16, "missed": 10, "extra": 12}, {"threshold": 83, "flagged": 27, "caught": 16, "missed": 10, "extra": 11}, {"threshold": 84, "flagged": 26, "caught": 15, "missed": 11, "extra": 11}, {"threshold": 85, "flagged": 23, "caught": 13, "missed": 13, "extra": 10}, {"threshold": 86, "flagged": 22, "caught": 13, "missed": 13, "extra": 9}, {"threshold": 87, "flagged": 22, "caught": 13, "missed": 13, "extra": 9}, {"threshold": 88, "flagged": 22, "caught": 13, "missed": 13, "extra": 9}, {"threshold": 89, "flagged": 21, "caught": 13, "missed": 13, "extra": 8}, {"threshold": 90, "flagged": 19, "caught": 11, "missed": 15, "extra": 8}, {"threshold": 91, "flagged": 19, "caught": 11, "missed": 15, "extra": 8}, {"threshold": 92, "flagged": 18, "caught": 11, "missed": 15, "extra": 7}, {"threshold": 93, "flagged": 14, "caught": 7, "missed": 19, "extra": 7}, {"threshold": 94, "flagged": 12, "caught": 6, "missed": 20, "extra": 6}, {"threshold": 95, "flagged": 9, "caught": 4, "missed": 22, "extra": 5}, {"threshold": 96, "flagged": 9, "caught": 4, "missed": 22, "extra": 5}, {"threshold": 97, "flagged": 8, "caught": 3, "missed": 23, "extra": 5}, {"threshold": 98, "flagged": 8, "caught": 3, "missed": 23, "extra": 5}, {"threshold": 99, "flagged": 8, "caught": 3, "missed": 23, "extra": 5}, {"threshold": 100, "flagged": 6, "caught": 1, "missed": 25, "extra": 5}, {"threshold": 101, "flagged": 4, "caught": 1, "missed": 25, "extra": 3}, {"threshold": 102, "flagged": 3, "caught": 1, "missed": 25, "extra": 2}, {"threshold": 103, "flagged": 3, "caught": 1, "missed": 25, "extra": 2}, {"threshold": 104, "flagged": 3, "caught": 1, "missed": 25, "extra": 2}, {"threshold": 105, "flagged": 2, "caught": 1, "missed": 25, "extra": 1}, {"threshold": 106, "flagged": 2, "caught": 1, "missed": 25, "extra": 1}, {"threshold": 107, "flagged": 1, "caught": 0, "missed": 26, "extra": 1}, {"threshold": 108, "flagged": 1, "caught": 0, "missed": 26, "extra": 1}, {"threshold": 109, "flagged": 0, "caught": 0, "missed": 26, "extra": 0}, {"threshold": 110, "flagged": 0, "caught": 0, "missed": 26, "extra": 0}], "factors": [{"name": "km_since_service", "avg_broke_down": 11677.92, "avg_ok": 7261.36, "auc": 0.786, "used": true, "weight_pct": 46.6}, {"name": "avg_daily_km", "avg_broke_down": 159.69, "avg_ok": 131.4, "auc": 0.677, "used": true, "weight_pct": 28.8}, {"name": "load_factor", "avg_broke_down": 0.6, "avg_ok": 0.51, "auc": 0.652, "used": true, "weight_pct": 24.7}, {"name": "age_years", "avg_broke_down": 5.88, "avg_ok": 5.89, "auc": 0.513, "used": false, "weight_pct": null}, {"name": "odometer_km", "avg_broke_down": 53447.77, "avg_ok": 53301.88, "auc": 0.493, "used": false, "weight_pct": null}], "impossible_rows": ["VOS-1032", "VOS-1130", "VOS-1633", "VOS-1479"]};
+
+const C = { blue: "#2563eb", red: "#dc2626", green: "#16a34a", amber: "#d97706", grey: "#94a3b8", navy: "#0b1b3a" };
+const $ = id => document.getElementById(id);
+const eur = new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const totalBreakdowns = DATA.cars.filter(c => c.broke_down).length;
+const state = { threshold: DATA.rule_percent, sortKey: "risk_score", sortDir: -1 };
+
+// ---- calculations (same formulas as scenario_costs in rule_lab.py) ----
+function inputs() {
+  return { cb: Math.max(0, +$("costBreakdown").value || 0), cs: Math.max(0, +$("costService").value || 0),
+           p: (+$("averted").value || 0) / 100 };
+}
+function costs(sc, inp) {
+  const service = sc.flagged * inp.cs;
+  const breakdown = (sc.missed + sc.caught * (1 - inp.p)) * inp.cb;
+  return { service, breakdown, total: service + breakdown };
+}
+const scenarioAt = t => DATA.scenarios.find(s => s.threshold === t);
+function cheapest(inp) {
+  let best = DATA.scenarios[0], bestCost = costs(best, inp).total;
+  for (const s of DATA.scenarios) { const c = costs(s, inp).total; if (c < bestCost) { best = s; bestCost = c; } }
+  return best;
+}
+const isDue = c => c.wear_pct >= state.threshold;
+const isEarly = c => !isDue(c) && c.risk_score >= DATA.early_score;
+
+// ---- generic charts ----
+function niceMax(v) {
+  if (v <= 0) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  for (const m of [1, 2, 5, 10]) if (m * p >= v) return m * p;
+  return 10 * p;
+}
+function lineChart(svgId, tipId, cfg) {
+  const svg = $(svgId), W = 640, H = 300, m = { l: 56, r: 16, t: 14, b: 36 };
+  const xs = cfg.xs, x0 = xs[0], x1 = xs[xs.length - 1];
+  const ymax = niceMax(Math.max(...cfg.series.flatMap(s => s.values)));
+  const X = v => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r);
+  const Y = v => H - m.b - v / ymax * (H - m.t - m.b);
+  let h = "";
+  for (let i = 0; i <= 4; i++) {
+    const v = ymax * i / 4;
+    h += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e2e8f0"/>` +
+         `<text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${cfg.yFmt(v)}</text>`;
+  }
+  for (let t = Math.ceil(x0 / 20) * 20; t <= x1; t += 20)
+    h += `<text x="${X(t)}" y="${H - m.b + 18}" text-anchor="middle">${t}%</text>`;
+  h += `<text x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">service threshold (% of interval)</text>`;
+  for (const mk of cfg.markers)
+    h += `<line x1="${X(mk.x)}" x2="${X(mk.x)}" y1="${m.t}" y2="${H - m.b}" stroke="${mk.color}" stroke-width="1.5"` +
+         `${mk.dash ? ' stroke-dasharray="5 4"' : ""}/><text x="${X(mk.x) + 4}" y="${m.t + 10 + mk.row * 12}" fill="${mk.color}" style="fill:${mk.color}">${esc(mk.label)}</text>`;
+  for (const s of cfg.series) {
+    const pts = xs.map((x, i) => `${X(x).toFixed(1)},${Y(s.values[i]).toFixed(1)}`).join(" ");
+    h += `<polyline fill="none" stroke="${s.color}" stroke-width="${s.width || 2.2}" points="${pts}"/>`;
+  }
+  h += `<line id="${svgId}Cross" y1="${m.t}" y2="${H - m.b}" stroke="#64748b" stroke-dasharray="2 3" style="display:none"/>`;
+  svg.innerHTML = h;
+  const tip = $(tipId), box = svg.parentElement;
+  svg.onmousemove = e => {
+    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W;
+    const t = Math.min(x1, Math.max(x0, Math.round(x0 + (px - m.l) / (W - m.l - m.r) * (x1 - x0))));
+    const i = xs.indexOf(t), cross = $(svgId + "Cross");
+    cross.setAttribute("x1", X(t)); cross.setAttribute("x2", X(t)); cross.style.display = "";
+    tip.innerHTML = `<b>${t}% threshold</b><br>` + cfg.series.map(s => `${esc(s.name)}: ${cfg.tipFmt(s.values[i])}`).join("<br>");
+    tip.style.display = "block";
+    const br = box.getBoundingClientRect();
+    tip.style.left = Math.min(br.width - 190, Math.max(8, e.clientX - br.left + 12)) + "px";
+    tip.style.top = Math.max(8, e.clientY - br.top - 56) + "px";
+  };
+  svg.onmouseleave = () => { tip.style.display = "none"; $(svgId + "Cross").style.display = "none"; };
+  svg.onclick = () => {
+    const t = +$(svgId + "Cross").getAttribute("x1");
+    const val = Math.round(x0 + (t - m.l) / (W - m.l - m.r) * (x1 - x0));
+    $("threshold").value = val; update();
+  };
+  svg.style.cursor = "pointer";
+}
+function legend(id, items) {
+  $(id).innerHTML = items.map(([c, n]) => `<span><i style="background:${c}"></i>${esc(n)}</span>`).join("");
+}
+function barChart(inp, rows) {
+  const svg = $("chartBars"), W = 640, H = 300, m = { l: 56, r: 16, t: 30, b: 50 };
+  const ymax = niceMax(Math.max(...rows.map(r => r.total)));
+  const Y = v => H - m.b - v / ymax * (H - m.t - m.b);
+  const slot = (W - m.l - m.r) / rows.length, bw = Math.min(110, slot * 0.55);
+  let h = "";
+  for (let i = 0; i <= 4; i++) {
+    const v = ymax * i / 4;
+    h += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e2e8f0"/>` +
+         `<text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${eur.format(v)}</text>`;
+  }
+  rows.forEach((r, i) => {
+    const x = m.l + slot * i + (slot - bw) / 2;
+    const hs = Y(0) - Y(r.service), hb = Y(0) - Y(r.breakdown);
+    h += `<g><title>${esc(r.label)}: service ${eur.format(r.service)}, breakdowns ${eur.format(r.breakdown)}, total ${eur.format(r.total)}</title>` +
+         `<rect x="${x}" y="${Y(r.service)}" width="${bw}" height="${hs}" fill="${C.blue}"/>` +
+         `<rect x="${x}" y="${Y(r.service) - hb}" width="${bw}" height="${hb}" fill="${C.red}"/>` +
+         `<text x="${x + bw / 2}" y="${Y(r.total) - 6}" text-anchor="middle" style="fill:#0f172a;font-weight:700">${eur.format(r.total)}</text>` +
+         `<text x="${x + bw / 2}" y="${H - m.b + 16}" text-anchor="middle">${esc(r.label)}</text>` +
+         `<text x="${x + bw / 2}" y="${H - m.b + 30}" text-anchor="middle">${esc(r.sub)}</text></g>`;
+  });
+  svg.innerHTML = h;
+  legend("legBars", [[C.blue, "Preventive service cost"], [C.red, "Breakdown cost"]]);
+}
+
+// ---- KPI cards ----
+function kpi(label, value, detail, cls) {
+  return `<div class="card kpi"><div class="l">${label}</div><div class="v ${cls || ""}">${value}</div><div class="d">${detail}</div></div>`;
+}
+function delta(v) { return (v > 0 ? "+" : v < 0 ? "−" : "±") + eur.format(Math.abs(v)); }
+
+// ---- table ----
+const COLUMNS = [
+  { key: "id", label: "Vehicle", get: c => c.id },
+  { key: "wear_pct", label: "Wear %", get: c => c.wear_pct },
+  { key: "risk_score", label: "Risk score", get: c => c.risk_score },
+  { key: "status", label: "Service status", get: c => isDue(c) ? 2 : 0 },
+  { key: "early", label: "Early warning", get: c => isEarly(c) ? 1 : 0 },
+  { key: "km_since_service", label: "km since service", get: c => c.km_since_service },
+  { key: "daily_km", label: "km / day", get: c => c.daily_km },
+  { key: "load_factor", label: "Load", get: c => c.load_factor },
+  { key: "broke_down", label: "History", get: c => c.broke_down ? 1 : 0 },
+];
+function renderTable() {
+  const col = COLUMNS.find(c => c.key === state.sortKey), q = $("search").value.trim().toLowerCase(), f = $("filter").value;
+  let rows = DATA.cars.filter(c =>
+    (!q || c.id.toLowerCase().includes(q)) &&
+    (f === "all" || (f === "due" && isDue(c)) || (f === "early" && isEarly(c)) || (f === "broke" && c.broke_down)));
+  rows.sort((a, b) => {
+    const x = col.get(a), y = col.get(b);
+    return (x < y ? -1 : x > y ? 1 : a.id < b.id ? -1 : 1) * state.sortDir;
+  });
+  $("head").innerHTML = COLUMNS.map(c =>
+    `<th data-key="${c.key}" aria-sort="${c.key === state.sortKey ? (state.sortDir > 0 ? "ascending" : "descending") : "none"}">` +
+    `${c.label} <span class="arrow">${c.key === state.sortKey ? (state.sortDir > 0 ? "▲" : "▼") : ""}</span></th>`).join("");
+  $("body").innerHTML = rows.map(c => {
+    const due = isDue(c), early = isEarly(c);
+    return `<tr class="${due ? "due" : early ? "early" : ""}"><td><b>${esc(c.id)}</b></td>` +
+      `<td>${c.wear_pct.toFixed(1)}%</td>` +
+      `<td><span class="bar" style="width:${c.risk_score * 0.6}px"></span>${c.risk_score.toFixed(1)}</td>` +
+      `<td><span class="tag ${due ? "due" : "ok"}">${due ? "Service due" : "OK"}</span></td>` +
+      `<td>${early ? '<span class="tag early">Early warning</span>' : "–"}</td>` +
+      `<td>${c.km_since_service.toLocaleString("en-GB")}</td><td>${c.daily_km}</td><td>${c.load_factor.toFixed(2)}</td>` +
+      `<td>${c.broke_down ? "Broke down" : "No breakdown"}</td></tr>`;
+  }).join("");
+  $("rowCount").textContent = `Showing ${rows.length} of ${DATA.cars.length} vehicles.`;
+  document.querySelectorAll("#head th").forEach(th => th.onclick = () => {
+    const k = th.dataset.key;
+    if (state.sortKey === k) state.sortDir *= -1; else { state.sortKey = k; state.sortDir = k === "id" ? 1 : -1; }
+    renderTable();
+  });
+}
+
+// ---- main update ----
+function update() {
+  state.threshold = +$("threshold").value;
+  const inp = inputs(), sc = scenarioAt(state.threshold), real = scenarioAt(DATA.rule_percent);
+  const cNow = costs(sc, inp), cReal = costs(real, inp), best = cheapest(inp), cBest = costs(best, inp);
+  const baseline = totalBreakdowns * inp.cb;
+
+  $("thValue").textContent = state.threshold;
+  $("thKm").textContent = `= ${Math.round(DATA.interval_km * state.threshold / 100).toLocaleString("en-GB")} km since service`;
+  $("avertedValue").textContent = Math.round(inp.p * 100) + "%";
+
+  const early = DATA.cars.filter(isEarly);
+  $("kpis").innerHTML =
+    kpi("Cars flagged for service", sc.flagged, `of ${DATA.cars.length} cars`) +
+    kpi("Breakdowns caught", `${sc.caught} <span style="font-size:16px;color:var(--muted)">of ${totalBreakdowns}</span>`,
+        "flagged, and it broke down later. Not “prevented”.", "good") +
+    kpi("Breakdowns missed", sc.missed, "not flagged, but it broke down", sc.missed ? "bad" : "good") +
+    kpi("Extra services", sc.extra, "flagged, but no breakdown in the history", "warn") +
+    kpi("Estimated total cost", eur.format(cNow.total),
+        `service ${eur.format(cNow.service)} + breakdowns ${eur.format(cNow.breakdown)}`) +
+    kpi("Versus the real 80% rule", delta(cNow.total - cReal.total),
+        state.threshold === DATA.rule_percent ? "this is the real rule" : (cNow.total < cReal.total ? "cheaper (estimate)" : cNow.total > cReal.total ? "more expensive (estimate)" : "same cost"),
+        cNow.total < cReal.total ? "good" : cNow.total > cReal.total ? "bad" : "") +
+    kpi("Versus no preventive service", delta(cNow.total - baseline),
+        "negative = lower estimated cost than doing nothing", cNow.total <= baseline ? "good" : "bad");
+
+  // charts
+  const xs = DATA.scenarios.map(s => s.threshold);
+  const markers = [{ x: DATA.rule_percent, color: C.grey, dash: true, label: "real rule 80%", row: 0 },
+                   { x: state.threshold, color: C.navy, dash: false, label: `selected ${state.threshold}%`, row: 1 }];
+  lineChart("chartCatch", "tipCatch", {
+    xs, markers, yFmt: v => Math.round(v), tipFmt: v => v,
+    series: [{ name: "Breakdowns caught", color: C.green, values: DATA.scenarios.map(s => s.caught) },
+             { name: "Breakdowns missed", color: C.red, values: DATA.scenarios.map(s => s.missed) },
+             { name: "Extra services (no breakdown)", color: C.amber, values: DATA.scenarios.map(s => s.extra), width: 1.6 }]
+  });
+  legend("legCatch", [[C.green, "Caught"], [C.red, "Missed"], [C.amber, "Extra services"]]);
+  const all = DATA.scenarios.map(s => costs(s, inp));
+  lineChart("chartCost", "tipCost", {
+    xs, yFmt: v => eur.format(v), tipFmt: v => eur.format(v),
+    markers: markers.concat([{ x: best.threshold, color: C.green, dash: true, label: `cheapest ${best.threshold}%`, row: 2 }]),
+    series: [{ name: "Total", color: C.navy, values: all.map(c => c.total), width: 3 },
+             { name: "Service cost", color: C.blue, values: all.map(c => c.service), width: 1.8 },
+             { name: "Breakdown cost", color: C.red, values: all.map(c => c.breakdown), width: 1.8 }]
+  });
+  legend("legCost", [[C.navy, "Total"], [C.blue, "Service cost"], [C.red, "Breakdown cost"]]);
+  barChart(inp, [
+    { label: "No service", sub: "do nothing", service: 0, breakdown: baseline, total: baseline },
+    { label: "Real 80% rule", sub: `${real.flagged} cars flagged`, ...cReal },
+    { label: `Your ${state.threshold}%`, sub: `${sc.flagged} cars flagged`, ...cNow }]);
+
+  // early warnings
+  const ewBroke = early.filter(c => c.broke_down).length;
+  $("ewCount").textContent = `${early.length} cars`;
+  $("ewSub").textContent = early.length
+    ? `Not flagged at ${state.threshold}%, but with a risk score of ${DATA.early_score} or more. In the history, ${ewBroke} of these ${early.length} broke down later. That is context, not a guarantee.`
+    : `No cars are below the ${state.threshold}% threshold with a risk score of ${DATA.early_score} or more.`;
+  $("ewList").innerHTML = early.sort((a, b) => b.risk_score - a.risk_score).map(c =>
+    `<div class="ew"><b>${esc(c.id)}</b>risk ${c.risk_score.toFixed(1)} · wear ${c.wear_pct.toFixed(1)}%<br>` +
+    `<small>${c.broke_down ? "later broke down" : "no breakdown in the history"}</small></div>`).join("");
+
+  renderTable();
+}
+
+// ---- static parts ----
+function init() {
+  $("realRule").textContent = `Real rule, unchanged: service interval ${DATA.interval_km.toLocaleString("en-GB")} km · flag at ${DATA.rule_percent}% wear`;
+  $("nBreak").textContent = `${totalBreakdowns} cars`;
+  $("costBreakdown").value = DATA.defaults.breakdown_cost;
+  $("costService").value = DATA.defaults.service_cost;
+  $("averted").value = Math.round(DATA.defaults.averted_share * 100);
+  $("threshold").value = DATA.rule_percent;
+  ["threshold", "costBreakdown", "costService", "averted"].forEach(id => $(id).addEventListener("input", update));
+  $("search").addEventListener("input", renderTable);
+  $("filter").addEventListener("change", renderTable);
+  $("btnReal").onclick = () => { $("threshold").value = DATA.rule_percent; update(); };
+  $("btnBest").onclick = () => { $("threshold").value = cheapest(inputs()).threshold; update(); };
+
+  $("factors").innerHTML = `<thead><tr><th>Factor</th><th>Average, broke down</th><th>Average, did not</th><th>AUC</th><th>Used in risk score</th></tr></thead><tbody>` +
+    DATA.factors.map(f => `<tr><td><b>${esc(f.name)}</b></td><td>${f.avg_broke_down.toLocaleString("en-GB")}</td>` +
+      `<td>${f.avg_ok.toLocaleString("en-GB")}</td><td>${f.auc.toFixed(3)}</td>` +
+      `<td>${f.used ? `<span class="tag early">yes · weight ${f.weight_pct}%</span>` : '<span class="tag ok">no · no real difference</span>'}</td></tr>`).join("") + "</tbody>";
+  const mileage = DATA.factors.find(f => f.name === "odometer_km");
+  $("factorNote").textContent = `Total mileage (odometer_km) averages ${mileage.avg_broke_down.toLocaleString("en-GB")} km for cars that broke down and ` +
+    `${mileage.avg_ok.toLocaleString("en-GB")} km for cars that did not (AUC ${mileage.auc.toFixed(3)}), so it does not separate the groups here and is not used. ` +
+    (DATA.impossible_rows.length ? `Data check: ${DATA.impossible_rows.join(", ")} report more km since service than their odometer shows (impossible); they are kept as they are.` : "");
+  update();
+}
+init();
+</script>
+</body>
+</html>

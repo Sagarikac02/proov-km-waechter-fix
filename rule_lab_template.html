@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rule Lab · KM-Wächter</title>
+<style>
+  :root {
+    --bg: #f3f5fa; --card: #ffffff; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0;
+    --navy: #0b1b3a; --blue: #2563eb; --amber: #d97706; --amber-bg: #fff7e6;
+    --red: #dc2626; --red-bg: #fef2f2; --green: #16a34a; --grey: #94a3b8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  header { background: linear-gradient(135deg, #0b1b3a, #1e3a8a); color: #fff; padding: 28px 24px 56px; }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  header h1 { margin: 0 0 4px; font-size: 28px; letter-spacing: -0.02em; }
+  header p { margin: 0; color: #c7d2fe; max-width: 760px; }
+  .pill { display: inline-block; margin-top: 12px; padding: 4px 12px; border-radius: 999px;
+          background: rgba(255,255,255,.14); font-size: 13px; }
+  main { margin-top: -36px; padding: 0 24px 48px; }
+  section { margin-bottom: 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+          padding: 20px; box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 8px 24px rgba(15,23,42,.05); }
+  h2 { margin: 0 0 4px; font-size: 18px; }
+  .sub { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+  .controls { display: grid; grid-template-columns: 2fr 1fr 1fr 1.4fr; gap: 20px; align-items: start; }
+  label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+  .hint { font-weight: 400; color: var(--muted); font-size: 12px; margin-top: 4px; }
+  input[type=range] { width: 100%; accent-color: var(--blue); }
+  input[type=number], select, input[type=search] {
+    width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+  .big { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; cursor: pointer;
+           border: 1px solid var(--line); background: #fff; color: var(--ink); }
+  button:hover { border-color: var(--blue); color: var(--blue); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+  .kpi { padding: 16px; }
+  .kpi .v { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+  .kpi .l { color: var(--muted); font-size: 13px; }
+  .kpi .d { font-size: 12px; margin-top: 4px; color: var(--muted); }
+  .good { color: var(--green); } .bad { color: var(--red); } .warn { color: var(--amber); }
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 20px; }
+  .chart { position: relative; }
+  .chart.wide { grid-column: 1 / -1; }
+  .chart.wide svg { max-width: 760px; margin: 0 auto; }
+  svg { width: 100%; height: auto; display: block; overflow: visible; }
+  svg text { font: 12px -apple-system, "Segoe UI", Roboto, sans-serif; fill: var(--muted); }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+  .tip { position: absolute; pointer-events: none; background: var(--navy); color: #fff; font-size: 12px;
+         padding: 8px 10px; border-radius: 8px; white-space: nowrap; display: none; z-index: 5; }
+  .assume { background: #f8fafc; border-left: 4px solid var(--blue); }
+  .assume ul { margin: 6px 0 0; padding-left: 20px; }
+  .assume li { margin-bottom: 4px; }
+  .early-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .ew { background: var(--amber-bg); border: 1px solid #fcd9a0; border-radius: 10px; padding: 10px 12px; }
+  .ew b { display: block; }
+  .ew small { color: var(--muted); }
+  .tablebar { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tablebar > * { flex: 1 1 200px; }
+  .tablewrap { overflow: auto; max-height: 560px; border: 1px solid var(--line); border-radius: 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { position: sticky; top: 0; background: #f8fafc; cursor: pointer; user-select: none; font-size: 13px; }
+  th:hover { color: var(--blue); }
+  th .arrow { color: var(--blue); }
+  tr.due td { background: var(--red-bg); }
+  tr.early td { background: var(--amber-bg); }
+  .tag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .tag.due { background: #fee2e2; color: var(--red); }
+  .tag.early { background: #fde7b8; color: #92400e; }
+  .tag.ok { background: #e2e8f0; color: #475569; }
+  .bar { display: inline-block; height: 7px; border-radius: 4px; background: var(--blue); vertical-align: middle; margin-right: 8px; }
+  table.small th { cursor: default; }
+  table.small th:hover { color: inherit; }
+  .count { color: var(--muted); font-size: 13px; margin: 8px 2px 0; }
+  footer { color: var(--muted); font-size: 13px; padding: 0 24px 40px; }
+  @media (max-width: 860px) { .controls { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Rule Lab</h1>
+    <p>Test different service thresholds against the history of 120 cars. See how many breakdowns each
+       threshold would have caught or missed, and what that could cost. A decision-support tool for KM-Wächter.</p>
+    <span class="pill" id="realRule"></span>
+  </div>
+</header>
+
+<main><div class="wrap">
+
+  <section class="card" aria-label="Controls">
+    <div class="controls">
+      <div>
+        <label for="threshold">What-if service threshold</label>
+        <div class="big"><span id="thValue">80</span>% <span style="font-size:14px;font-weight:400;color:var(--muted)" id="thKm"></span></div>
+        <input type="range" id="threshold" min="10" max="110" step="1" value="80">
+        <div class="hint">A car is flagged for service once its wear reaches this percentage of the service interval.</div>
+        <div class="btns">
+          <button id="btnReal" type="button">Use the real 80% rule</button>
+          <button id="btnBest" type="button">Jump to the cheapest</button>
+        </div>
+      </div>
+      <div>
+        <label for="costBreakdown">Cost of one breakdown (€)</label>
+        <input type="number" id="costBreakdown" min="0" step="50">
+        <div class="hint">Example value. Replace with your own estimate.</div>
+      </div>
+      <div>
+        <label for="costService">Cost of one preventive service (€)</label>
+        <input type="number" id="costService" min="0" step="10">
+        <div class="hint">Example value. Replace with your own estimate.</div>
+      </div>
+      <div>
+        <label for="averted">Share of caught breakdowns a service would avert: <b id="avertedValue"></b></label>
+        <input type="range" id="averted" min="0" max="100" step="5">
+        <div class="hint">An assumption you set. The history cannot tell us this number.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="kpis" id="kpis" aria-label="Results at the selected threshold"></section>
+
+  <section class="card assume" aria-label="Assumptions">
+    <h2>How to read these numbers (assumptions)</h2>
+    <ul>
+      <li><b>“Caught”</b> means the car would have been flagged at this threshold <i>and</i> it did break down in the history.
+          It does <b>not</b> mean the breakdown was prevented. We do not know that.</li>
+      <li><b>Service cost</b> = flagged cars × your cost of one preventive service.</li>
+      <li><b>Breakdown cost</b> = (missed breakdowns + caught breakdowns × (1 − share averted)) × your cost of one breakdown.
+          The “share averted” slider is your assumption, not a measurement.</li>
+      <li><b>No preventive service</b> costs every breakdown in the history × your cost of one breakdown.</li>
+      <li>The history is <b>one snapshot of 120 cars</b> (<span id="nBreak"></span> broke down), with no dates.
+          The risk score is checked on the same cars it was built from, so there is no independent test.</li>
+      <li>The costs are <b>estimates for comparing thresholds</b>, not forecasts. The default euro values are examples.</li>
+      <li>This page does <b>not</b> change the real rule. The real service interval and 80% threshold stay in the application.</li>
+    </ul>
+  </section>
+
+  <section class="charts" aria-label="Charts">
+    <div class="card chart"><h2>Breakdowns caught and missed</h2>
+      <p class="sub">For every threshold: how many of the historical breakdowns it would have flagged.</p>
+      <svg id="chartCatch" viewBox="0 0 640 300" role="img" aria-label="Caught and missed breakdowns by threshold"></svg>
+      <div class="legend" id="legCatch"></div><div class="tip" id="tipCatch"></div></div>
+    <div class="card chart"><h2>Estimated cost by threshold</h2>
+      <p class="sub">Service cost, breakdown cost and the total, using the costs you entered.</p>
+      <svg id="chartCost" viewBox="0 0 640 300" role="img" aria-label="Estimated cost by threshold"></svg>
+      <div class="legend" id="legCost"></div><div class="tip" id="tipCost"></div></div>
+    <div class="card chart wide"><h2>Three scenarios side by side</h2>
+      <p class="sub">No preventive service, the real 80% rule, and the threshold you selected.</p>
+      <svg id="chartBars" viewBox="0 0 640 300" role="img" aria-label="Scenario cost comparison"></svg>
+      <div class="legend" id="legBars"></div></div>
+  </section>
+
+  <section class="card" aria-label="Early warning vehicles">
+    <h2>Early-warning vehicles <span id="ewCount" class="tag early"></span></h2>
+    <p class="sub" id="ewSub"></p>
+    <div class="early-list" id="ewList"></div>
+  </section>
+
+  <section class="card" aria-label="Vehicle table">
+    <h2>All vehicles</h2>
+    <p class="sub">Click a column title to sort. Status and early warning follow the threshold you selected above.</p>
+    <div class="tablebar">
+      <input type="search" id="search" placeholder="Search a vehicle, e.g. VOS-1822" aria-label="Search vehicles">
+      <select id="filter" aria-label="Filter vehicles">
+        <option value="all">Show all vehicles</option>
+        <option value="due">Service due only</option>
+        <option value="early">Early warnings only</option>
+        <option value="broke">Broke down in the history</option>
+      </select>
+    </div>
+    <div class="tablewrap"><table id="cars"><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div>
+    <div class="count" id="rowCount"></div>
+  </section>
+
+  <section class="card" aria-label="What the data says">
+    <h2>What the history says about each factor</h2>
+    <p class="sub">AUC is how often a car that broke down has the higher value than one that did not.
+       0.5 means no difference at all; 1.0 means a perfect separator.</p>
+    <div class="tablewrap" style="max-height:none"><table class="small" id="factors"></table></div>
+    <p class="sub" style="margin-top:12px" id="factorNote"></p>
+  </section>
+
+</div></main>
+
+<footer><div class="wrap">
+  Rule Lab is part of the KM-Wächter teaching project. Vossberg Mobility is a fictional company.
+  Built from fleet_history.csv, km_wachter.py and analyze.py.
+</div></footer>
+
+<script>
+const DATA = /*__RULE_LAB_DATA__*/null;
+
+const C = { blue: "#2563eb", red: "#dc2626", green: "#16a34a", amber: "#d97706", grey: "#94a3b8", navy: "#0b1b3a" };
+const $ = id => document.getElementById(id);
+const eur = new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const totalBreakdowns = DATA.cars.filter(c => c.broke_down).length;
+const state = { threshold: DATA.rule_percent, sortKey: "risk_score", sortDir: -1 };
+
+// ---- calculations (same formulas as scenario_costs in rule_lab.py) ----
+function inputs() {
+  return { cb: Math.max(0, +$("costBreakdown").value || 0), cs: Math.max(0, +$("costService").value || 0),
+           p: (+$("averted").value || 0) / 100 };
+}
+function costs(sc, inp) {
+  const service = sc.flagged * inp.cs;
+  const breakdown = (sc.missed + sc.caught * (1 - inp.p)) * inp.cb;
+  return { service, breakdown, total: service + breakdown };
+}
+const scenarioAt = t => DATA.scenarios.find(s => s.threshold === t);
+function cheapest(inp) {
+  let best = DATA.scenarios[0], bestCost = costs(best, inp).total;
+  for (const s of DATA.scenarios) { const c = costs(s, inp).total; if (c < bestCost) { best = s; bestCost = c; } }
+  return best;
+}
+const isDue = c => c.wear_pct >= state.threshold;
+const isEarly = c => !isDue(c) && c.risk_score >= DATA.early_score;
+
+// ---- generic charts ----
+function niceMax(v) {
+  if (v <= 0) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  for (const m of [1, 2, 5, 10]) if (m * p >= v) return m * p;
+  return 10 * p;
+}
+function lineChart(svgId, tipId, cfg) {
+  const svg = $(svgId), W = 640, H = 300, m = { l: 56, r: 16, t: 14, b: 36 };
+  const xs = cfg.xs, x0 = xs[0], x1 = xs[xs.length - 1];
+  const ymax = niceMax(Math.max(...cfg.series.flatMap(s => s.values)));
+  const X = v => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r);
+  const Y = v => H - m.b - v / ymax * (H - m.t - m.b);
+  let h = "";
+  for (let i = 0; i <= 4; i++) {
+    const v = ymax * i / 4;
+    h += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e2e8f0"/>` +
+         `<text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${cfg.yFmt(v)}</text>`;
+  }
+  for (let t = Math.ceil(x0 / 20) * 20; t <= x1; t += 20)
+    h += `<text x="${X(t)}" y="${H - m.b + 18}" text-anchor="middle">${t}%</text>`;
+  h += `<text x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">service threshold (% of interval)</text>`;
+  for (const mk of cfg.markers)
+    h += `<line x1="${X(mk.x)}" x2="${X(mk.x)}" y1="${m.t}" y2="${H - m.b}" stroke="${mk.color}" stroke-width="1.5"` +
+         `${mk.dash ? ' stroke-dasharray="5 4"' : ""}/><text x="${X(mk.x) + 4}" y="${m.t + 10 + mk.row * 12}" fill="${mk.color}" style="fill:${mk.color}">${esc(mk.label)}</text>`;
+  for (const s of cfg.series) {
+    const pts = xs.map((x, i) => `${X(x).toFixed(1)},${Y(s.values[i]).toFixed(1)}`).join(" ");
+    h += `<polyline fill="none" stroke="${s.color}" stroke-width="${s.width || 2.2}" points="${pts}"/>`;
+  }
+  h += `<line id="${svgId}Cross" y1="${m.t}" y2="${H - m.b}" stroke="#64748b" stroke-dasharray="2 3" style="display:none"/>`;
+  svg.innerHTML = h;
+  const tip = $(tipId), box = svg.parentElement;
+  svg.onmousemove = e => {
+    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W;
+    const t = Math.min(x1, Math.max(x0, Math.round(x0 + (px - m.l) / (W - m.l - m.r) * (x1 - x0))));
+    const i = xs.indexOf(t), cross = $(svgId + "Cross");
+    cross.setAttribute("x1", X(t)); cross.setAttribute("x2", X(t)); cross.style.display = "";
+    tip.innerHTML = `<b>${t}% threshold</b><br>` + cfg.series.map(s => `${esc(s.name)}: ${cfg.tipFmt(s.values[i])}`).join("<br>");
+    tip.style.display = "block";
+    const br = box.getBoundingClientRect();
+    tip.style.left = Math.min(br.width - 190, Math.max(8, e.clientX - br.left + 12)) + "px";
+    tip.style.top = Math.max(8, e.clientY - br.top - 56) + "px";
+  };
+  svg.onmouseleave = () => { tip.style.display = "none"; $(svgId + "Cross").style.display = "none"; };
+  svg.onclick = () => {
+    const t = +$(svgId + "Cross").getAttribute("x1");
+    const val = Math.round(x0 + (t - m.l) / (W - m.l - m.r) * (x1 - x0));
+    $("threshold").value = val; update();
+  };
+  svg.style.cursor = "pointer";
+}
+function legend(id, items) {
+  $(id).innerHTML = items.map(([c, n]) => `<span><i style="background:${c}"></i>${esc(n)}</span>`).join("");
+}
+function barChart(inp, rows) {
+  const svg = $("chartBars"), W = 640, H = 300, m = { l: 56, r: 16, t: 30, b: 50 };
+  const ymax = niceMax(Math.max(...rows.map(r => r.total)));
+  const Y = v => H - m.b - v / ymax * (H - m.t - m.b);
+  const slot = (W - m.l - m.r) / rows.length, bw = Math.min(110, slot * 0.55);
+  let h = "";
+  for (let i = 0; i <= 4; i++) {
+    const v = ymax * i / 4;
+    h += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e2e8f0"/>` +
+         `<text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${eur.format(v)}</text>`;
+  }
+  rows.forEach((r, i) => {
+    const x = m.l + slot * i + (slot - bw) / 2;
+    const hs = Y(0) - Y(r.service), hb = Y(0) - Y(r.breakdown);
+    h += `<g><title>${esc(r.label)}: service ${eur.format(r.service)}, breakdowns ${eur.format(r.breakdown)}, total ${eur.format(r.total)}</title>` +
+         `<rect x="${x}" y="${Y(r.service)}" width="${bw}" height="${hs}" fill="${C.blue}"/>` +
+         `<rect x="${x}" y="${Y(r.service) - hb}" width="${bw}" height="${hb}" fill="${C.red}"/>` +
+         `<text x="${x + bw / 2}" y="${Y(r.total) - 6}" text-anchor="middle" style="fill:#0f172a;font-weight:700">${eur.format(r.total)}</text>` +
+         `<text x="${x + bw / 2}" y="${H - m.b + 16}" text-anchor="middle">${esc(r.label)}</text>` +
+         `<text x="${x + bw / 2}" y="${H - m.b + 30}" text-anchor="middle">${esc(r.sub)}</text></g>`;
+  });
+  svg.innerHTML = h;
+  legend("legBars", [[C.blue, "Preventive service cost"], [C.red, "Breakdown cost"]]);
+}
+
+// ---- KPI cards ----
+function kpi(label, value, detail, cls) {
+  return `<div class="card kpi"><div class="l">${label}</div><div class="v ${cls || ""}">${value}</div><div class="d">${detail}</div></div>`;
+}
+function delta(v) { return (v > 0 ? "+" : v < 0 ? "−" : "±") + eur.format(Math.abs(v)); }
+
+// ---- table ----
+const COLUMNS = [
+  { key: "id", label: "Vehicle", get: c => c.id },
+  { key: "wear_pct", label: "Wear %", get: c => c.wear_pct },
+  { key: "risk_score", label: "Risk score", get: c => c.risk_score },
+  { key: "status", label: "Service status", get: c => isDue(c) ? 2 : 0 },
+  { key: "early", label: "Early warning", get: c => isEarly(c) ? 1 : 0 },
+  { key: "km_since_service", label: "km since service", get: c => c.km_since_service },
+  { key: "daily_km", label: "km / day", get: c => c.daily_km },
+  { key: "load_factor", label: "Load", get: c => c.load_factor },
+  { key: "broke_down", label: "History", get: c => c.broke_down ? 1 : 0 },
+];
+function renderTable() {
+  const col = COLUMNS.find(c => c.key === state.sortKey), q = $("search").value.trim().toLowerCase(), f = $("filter").value;
+  let rows = DATA.cars.filter(c =>
+    (!q || c.id.toLowerCase().includes(q)) &&
+    (f === "all" || (f === "due" && isDue(c)) || (f === "early" && isEarly(c)) || (f === "broke" && c.broke_down)));
+  rows.sort((a, b) => {
+    const x = col.get(a), y = col.get(b);
+    return (x < y ? -1 : x > y ? 1 : a.id < b.id ? -1 : 1) * state.sortDir;
+  });
+  $("head").innerHTML = COLUMNS.map(c =>
+    `<th data-key="${c.key}" aria-sort="${c.key === state.sortKey ? (state.sortDir > 0 ? "ascending" : "descending") : "none"}">` +
+    `${c.label} <span class="arrow">${c.key === state.sortKey ? (state.sortDir > 0 ? "▲" : "▼") : ""}</span></th>`).join("");
+  $("body").innerHTML = rows.map(c => {
+    const due = isDue(c), early = isEarly(c);
+    return `<tr class="${due ? "due" : early ? "early" : ""}"><td><b>${esc(c.id)}</b></td>` +
+      `<td>${c.wear_pct.toFixed(1)}%</td>` +
+      `<td><span class="bar" style="width:${c.risk_score * 0.6}px"></span>${c.risk_score.toFixed(1)}</td>` +
+      `<td><span class="tag ${due ? "due" : "ok"}">${due ? "Service due" : "OK"}</span></td>` +
+      `<td>${early ? '<span class="tag early">Early warning</span>' : "–"}</td>` +
+      `<td>${c.km_since_service.toLocaleString("en-GB")}</td><td>${c.daily_km}</td><td>${c.load_factor.toFixed(2)}</td>` +
+      `<td>${c.broke_down ? "Broke down" : "No breakdown"}</td></tr>`;
+  }).join("");
+  $("rowCount").textContent = `Showing ${rows.length} of ${DATA.cars.length} vehicles.`;
+  document.querySelectorAll("#head th").forEach(th => th.onclick = () => {
+    const k = th.dataset.key;
+    if (state.sortKey === k) state.sortDir *= -1; else { state.sortKey = k; state.sortDir = k === "id" ? 1 : -1; }
+    renderTable();
+  });
+}
+
+// ---- main update ----
+function update() {
+  state.threshold = +$("threshold").value;
+  const inp = inputs(), sc = scenarioAt(state.threshold), real = scenarioAt(DATA.rule_percent);
+  const cNow = costs(sc, inp), cReal = costs(real, inp), best = cheapest(inp), cBest = costs(best, inp);
+  const baseline = totalBreakdowns * inp.cb;
+
+  $("thValue").textContent = state.threshold;
+  $("thKm").textContent = `= ${Math.round(DATA.interval_km * state.threshold / 100).toLocaleString("en-GB")} km since service`;
+  $("avertedValue").textContent = Math.round(inp.p * 100) + "%";
+
+  const early = DATA.cars.filter(isEarly);
+  $("kpis").innerHTML =
+    kpi("Cars flagged for service", sc.flagged, `of ${DATA.cars.length} cars`) +
+    kpi("Breakdowns caught", `${sc.caught} <span style="font-size:16px;color:var(--muted)">of ${totalBreakdowns}</span>`,
+        "flagged, and it broke down later. Not “prevented”.", "good") +
+    kpi("Breakdowns missed", sc.missed, "not flagged, but it broke down", sc.missed ? "bad" : "good") +
+    kpi("Extra services", sc.extra, "flagged, but no breakdown in the history", "warn") +
+    kpi("Estimated total cost", eur.format(cNow.total),
+        `service ${eur.format(cNow.service)} + breakdowns ${eur.format(cNow.breakdown)}`) +
+    kpi("Versus the real 80% rule", delta(cNow.total - cReal.total),
+        state.threshold === DATA.rule_percent ? "this is the real rule" : (cNow.total < cReal.total ? "cheaper (estimate)" : cNow.total > cReal.total ? "more expensive (estimate)" : "same cost"),
+        cNow.total < cReal.total ? "good" : cNow.total > cReal.total ? "bad" : "") +
+    kpi("Versus no preventive service", delta(cNow.total - baseline),
+        "negative = lower estimated cost than doing nothing", cNow.total <= baseline ? "good" : "bad");
+
+  // charts
+  const xs = DATA.scenarios.map(s => s.threshold);
+  const markers = [{ x: DATA.rule_percent, color: C.grey, dash: true, label: "real rule 80%", row: 0 },
+                   { x: state.threshold, color: C.navy, dash: false, label: `selected ${state.threshold}%`, row: 1 }];
+  lineChart("chartCatch", "tipCatch", {
+    xs, markers, yFmt: v => Math.round(v), tipFmt: v => v,
+    series: [{ name: "Breakdowns caught", color: C.green, values: DATA.scenarios.map(s => s.caught) },
+             { name: "Breakdowns missed", color: C.red, values: DATA.scenarios.map(s => s.missed) },
+             { name: "Extra services (no breakdown)", color: C.amber, values: DATA.scenarios.map(s => s.extra), width: 1.6 }]
+  });
+  legend("legCatch", [[C.green, "Caught"], [C.red, "Missed"], [C.amber, "Extra services"]]);
+  const all = DATA.scenarios.map(s => costs(s, inp));
+  lineChart("chartCost", "tipCost", {
+    xs, yFmt: v => eur.format(v), tipFmt: v => eur.format(v),
+    markers: markers.concat([{ x: best.threshold, color: C.green, dash: true, label: `cheapest ${best.threshold}%`, row: 2 }]),
+    series: [{ name: "Total", color: C.navy, values: all.map(c => c.total), width: 3 },
+             { name: "Service cost", color: C.blue, values: all.map(c => c.service), width: 1.8 },
+             { name: "Breakdown cost", color: C.red, values: all.map(c => c.breakdown), width: 1.8 }]
+  });
+  legend("legCost", [[C.navy, "Total"], [C.blue, "Service cost"], [C.red, "Breakdown cost"]]);
+  barChart(inp, [
+    { label: "No service", sub: "do nothing", service: 0, breakdown: baseline, total: baseline },
+    { label: "Real 80% rule", sub: `${real.flagged} cars flagged`, ...cReal },
+    { label: `Your ${state.threshold}%`, sub: `${sc.flagged} cars flagged`, ...cNow }]);
+
+  // early warnings
+  const ewBroke = early.filter(c => c.broke_down).length;
+  $("ewCount").textContent = `${early.length} cars`;
+  $("ewSub").textContent = early.length
+    ? `Not flagged at ${state.threshold}%, but with a risk score of ${DATA.early_score} or more. In the history, ${ewBroke} of these ${early.length} broke down later. That is context, not a guarantee.`
+    : `No cars are below the ${state.threshold}% threshold with a risk score of ${DATA.early_score} or more.`;
+  $("ewList").innerHTML = early.sort((a, b) => b.risk_score - a.risk_score).map(c =>
+    `<div class="ew"><b>${esc(c.id)}</b>risk ${c.risk_score.toFixed(1)} · wear ${c.wear_pct.toFixed(1)}%<br>` +
+    `<small>${c.broke_down ? "later broke down" : "no breakdown in the history"}</small></div>`).join("");
+
+  renderTable();
+}
+
+// ---- static parts ----
+function init() {
+  $("realRule").textContent = `Real rule, unchanged: service interval ${DATA.interval_km.toLocaleString("en-GB")} km · flag at ${DATA.rule_percent}% wear`;
+  $("nBreak").textContent = `${totalBreakdowns} cars`;
+  $("costBreakdown").value = DATA.defaults.breakdown_cost;
+  $("costService").value = DATA.defaults.service_cost;
+  $("averted").value = Math.round(DATA.defaults.averted_share * 100);
+  $("threshold").value = DATA.rule_percent;
+  ["threshold", "costBreakdown", "costService", "averted"].forEach(id => $(id).addEventListener("input", update));
+  $("search").addEventListener("input", renderTable);
+  $("filter").addEventListener("change", renderTable);
+  $("btnReal").onclick = () => { $("threshold").value = DATA.rule_percent; update(); };
+  $("btnBest").onclick = () => { $("threshold").value = cheapest(inputs()).threshold; update(); };
+
+  $("factors").innerHTML = `<thead><tr><th>Factor</th><th>Average, broke down</th><th>Average, did not</th><th>AUC</th><th>Used in risk score</th></tr></thead><tbody>` +
+    DATA.factors.map(f => `<tr><td><b>${esc(f.name)}</b></td><td>${f.avg_broke_down.toLocaleString("en-GB")}</td>` +
+      `<td>${f.avg_ok.toLocaleString("en-GB")}</td><td>${f.auc.toFixed(3)}</td>` +
+      `<td>${f.used ? `<span class="tag early">yes · weight ${f.weight_pct}%</span>` : '<span class="tag ok">no · no real difference</span>'}</td></tr>`).join("") + "</tbody>";
+  const mileage = DATA.factors.find(f => f.name === "odometer_km");
+  $("factorNote").textContent = `Total mileage (odometer_km) averages ${mileage.avg_broke_down.toLocaleString("en-GB")} km for cars that broke down and ` +
+    `${mileage.avg_ok.toLocaleString("en-GB")} km for cars that did not (AUC ${mileage.auc.toFixed(3)}), so it does not separate the groups here and is not used. ` +
+    (DATA.impossible_rows.length ? `Data check: ${DATA.impossible_rows.join(", ")} report more km since service than their odometer shows (impossible); they are kept as they are.` : "");
+  update();
+}
+init();
+</script>
+</body>
+</html>
